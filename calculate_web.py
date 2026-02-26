@@ -24,6 +24,11 @@ def format_timedelta(td: datetime.timedelta) -> str:
     return f"{hours}h {minutes}m"
 
 
+def format_row(date_obj, td, away, net, gap, net_after):
+    date_s = date_obj.isoformat() if hasattr(date_obj, 'isoformat') else str(date_obj)
+    return f"{date_s:<10}  {format_timedelta(td):>9}  {format_timedelta(away):>9}  {format_timedelta(net):>9}  {format_timedelta(gap):>9}  {format_timedelta(net_after):>10}"
+
+
 def compute_from_df(df: pd.DataFrame) -> Tuple[List[str], str]:
     # normalize
     df = df.copy()
@@ -90,7 +95,7 @@ def compute_from_df(df: pd.DataFrame) -> Tuple[List[str], str]:
 
     # prepare text lines identical in spirit to calculate.py
     lines = []
-    lines.append("Date\t\tGross time\tAway time\tNet time\tGap time\tNet after")
+    lines.append(f"{'Date':<10}  {'Gross time':>9}  {'Away time':>9}  {'Net time':>9}  {'Gap time':>9}  {'Net after':>10}")
     grand_work = datetime.timedelta(0)
     grand_away = datetime.timedelta(0)
     grand_net = datetime.timedelta(0)
@@ -104,7 +109,7 @@ def compute_from_df(df: pd.DataFrame) -> Tuple[List[str], str]:
         net = per_day_net.get(key, datetime.timedelta(0))
         gap = per_day_gap.get(key, datetime.timedelta(0))
         net_after = per_day_net_after.get(key, datetime.timedelta(0))
-        lines.append(f"{key.isoformat()}\t{format_timedelta(td)}\t{format_timedelta(away)}\t{format_timedelta(net)}\t{format_timedelta(gap)}\t{format_timedelta(net_after)}")
+        lines.append(format_row(key, td, away, net, gap, net_after))
         grand_work += td
         grand_away += away
         grand_net += net
@@ -112,13 +117,9 @@ def compute_from_df(df: pd.DataFrame) -> Tuple[List[str], str]:
         grand_net_after += net_after
 
     grand_extra = sum(per_day_extra.values(), datetime.timedelta(0))
-    lines.append(f"Extra work:\t{format_timedelta(grand_extra)}")
+    lines.append(f"{'Extra work:':<10}  {format_timedelta(grand_extra):>9}")
     lines.append("---")
-    lines.append(
-        f"Total work:\t{format_timedelta(grand_work)}\tTotal away:\t{format_timedelta(grand_away)}\t"
-        f"Total net:\t{format_timedelta(grand_net)}\tTotal gap:\t{format_timedelta(grand_gap)}\t"
-        f"Total net after:\t{format_timedelta(grand_net_after)}"
-    )
+    lines.append(f"{'Totals':<10}  {format_timedelta(grand_work):>9}  {format_timedelta(grand_away):>9}  {format_timedelta(grand_net):>9}  {format_timedelta(grand_gap):>9}  {format_timedelta(grand_net_after):>10}")
 
     return lines, "\n".join(lines)
 
